@@ -1,0 +1,659 @@
+<!DOCTYPE html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; manifest-src 'self'; worker-src 'self'; connect-src 'self'; base-uri 'self'; object-src 'none'; form-action 'self'; frame-src 'none'"
+    />
+    <meta
+      name="description"
+      content="Application de suivi du budget, des revenus, des depenses et des stocks."
+    />
+    <meta name="theme-color" content="#18a77f" />
+    <meta name="application-name" content="Mon Budget" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Mon Budget" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <title>Budget - Suivi des depenses</title>
+    <link rel="manifest" href="manifest.json" />
+    <link rel="icon" type="image/png" sizes="192x192" href="assets/icons/icon-192.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="assets/icons/icon-180.png" />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <section class="auth-screen" id="authScreen">
+      <form class="auth-panel" id="authForm">
+        <div class="auth-brand">
+          <span class="brand-mark">B</span>
+          <span>Mon Budget</span>
+        </div>
+        <h1 id="authTitle">Protege ton application</h1>
+        <p id="authHelp">
+          Cree un mot de passe pour chiffrer les donnees sauvegardees sur cet appareil.
+        </p>
+
+        <div class="form-grid auth-grid">
+          <div>
+            <label for="authPassword">Mot de passe</label>
+            <input
+              type="password"
+              id="authPassword"
+              autocomplete="current-password"
+              minlength="4"
+              required
+            />
+          </div>
+
+          <div id="authConfirmGroup">
+            <label for="authPasswordConfirm">Confirmer</label>
+            <input
+              type="password"
+              id="authPasswordConfirm"
+              autocomplete="new-password"
+              minlength="4"
+            />
+          </div>
+        </div>
+
+        <p class="auth-error" id="authError" hidden></p>
+
+        <div class="auth-actions">
+          <button class="full-button" id="authSubmit" type="submit">
+            Creer le mot de passe
+          </button>
+          <button class="ghost-button secondary" id="resetSecureData" type="button">
+            Reinitialiser
+          </button>
+        </div>
+      </form>
+    </section>
+
+    <div class="app-shell" id="appShell" hidden>
+      <aside class="sidebar">
+        <div class="brand">
+          <span class="brand-mark">B</span>
+          <span>Budget</span>
+        </div>
+
+        <nav class="nav-list" aria-label="Navigation principale">
+          <a class="nav-link active" href="#dashboard">Tableau</a>
+          <a class="nav-link" href="#expenseForm">Depenses</a>
+          <a class="nav-link" href="#incomeSection">Revenus</a>
+          <a class="nav-link" href="#stockSection">Stocks</a>
+          <a class="nav-link" href="#history">Historique</a>
+          <a class="nav-link" href="#activityLog">Modifications</a>
+        </nav>
+      </aside>
+
+      <main class="content" id="dashboard">
+        <header class="topbar">
+          <div>
+            <p class="eyebrow">Suivi financier</p>
+            <h1>Tableau de bord</h1>
+          </div>
+          <div class="topbar-actions">
+            <button class="install-button" id="installAppButton" type="button" hidden>
+              Installer
+            </button>
+            <button class="install-button" id="iosInstallButton" type="button" hidden>
+              Installer iPhone
+            </button>
+            <button class="lock-button" id="lockAppButton" type="button">
+              Verrouiller
+            </button>
+            <p class="current-date" id="currentDate"></p>
+          </div>
+        </header>
+
+        <section class="summary-grid" aria-label="Resume du budget">
+          <article class="summary-card">
+            <p>Budget mensuel</p>
+            <strong id="budgetAmount">0 CDF</strong>
+          </article>
+          <article class="summary-card">
+            <p>Revenus</p>
+            <strong id="incomeAmount">0 CDF</strong>
+          </article>
+          <article class="summary-card">
+            <p>Depenses</p>
+            <strong id="spentAmount">0 CDF</strong>
+          </article>
+          <article class="summary-card">
+            <p>Reste</p>
+            <strong id="remainingAmount">0 CDF</strong>
+          </article>
+          <article class="summary-card">
+            <p>Utilisation</p>
+            <strong id="usagePercent">0%</strong>
+          </article>
+        </section>
+
+        <section class="progress-section" aria-label="Progression du budget">
+          <div class="progress-header">
+            <span>Progression du budget</span>
+            <span id="progressLabel">0% utilise</span>
+          </div>
+          <div class="progress-track">
+            <div class="progress-bar" id="progressBar"></div>
+          </div>
+          <div class="budget-alert" id="budgetAlert">
+            Definis un budget pour commencer le suivi.
+          </div>
+        </section>
+
+        <section class="panel chart-panel" aria-label="Repartition des depenses">
+          <div class="table-header">
+            <div>
+              <h2>Repartition des depenses</h2>
+              <p id="chartTotal">Aucune depense a analyser.</p>
+            </div>
+          </div>
+          <div class="category-chart" id="categoryChart"></div>
+        </section>
+
+        <section class="workspace-grid">
+          <form class="panel" id="budgetForm">
+            <div class="panel-heading">
+              <h2>Budget mensuel</h2>
+              <p>Indique le montant disponible pour ce mois.</p>
+            </div>
+            <label for="budgetInput">Montant du budget</label>
+            <div class="input-row">
+              <input
+                type="number"
+                id="budgetInput"
+                min="0"
+                placeholder="Ex: 500000"
+                required
+              />
+              <button type="submit">Enregistrer</button>
+            </div>
+          </form>
+
+          <form class="panel" id="expenseForm">
+            <div class="panel-heading">
+              <h2 id="expenseFormTitle">Ajouter une depense</h2>
+              <p id="expenseFormHelp">
+                Chaque depense sera ajoutee au total automatiquement.
+              </p>
+            </div>
+
+            <div class="form-grid">
+              <div>
+                <label for="expenseName">Nom</label>
+                <input
+                  type="text"
+                  id="expenseName"
+                  placeholder="Ex: Achat de materiel"
+                  required
+                />
+              </div>
+
+              <div>
+                <label for="expenseAmount">Montant</label>
+                <input
+                  type="number"
+                  id="expenseAmount"
+                  min="0"
+                  placeholder="Ex: 75000"
+                  required
+                />
+              </div>
+
+              <div>
+                <label for="expenseCategory">Categorie</label>
+                <select id="expenseCategory" required>
+                  <option value="Materiel">Materiel</option>
+                  <option value="Transport">Transport</option>
+                  <option value="Marketing">Marketing</option>
+                  <option value="Salaire">Salaire</option>
+                  <option value="Abonnement">Abonnement</option>
+                  <option value="Autre">Autre</option>
+                </select>
+              </div>
+
+              <div>
+                <label for="expenseDate">Date</label>
+                <input type="date" id="expenseDate" required />
+              </div>
+            </div>
+
+            <div class="form-actions">
+              <button class="full-button" id="expenseSubmit" type="submit">
+                Ajouter la depense
+              </button>
+              <button
+                class="ghost-button secondary"
+                id="cancelEdit"
+                type="button"
+                hidden
+              >
+                Annuler
+              </button>
+            </div>
+          </form>
+        </section>
+
+        <section class="panel income-panel" id="incomeSection">
+          <div class="table-header">
+            <div>
+              <h2>Gestion des revenus</h2>
+              <p id="incomeCount">Aucun revenu enregistre.</p>
+            </div>
+            <div class="header-actions">
+              <button class="ghost-button export-button" id="exportIncomesCsv" type="button">
+                Exporter CSV
+              </button>
+              <button class="ghost-button" id="clearIncomes" type="button">
+                Tout effacer
+              </button>
+            </div>
+          </div>
+
+          <div class="income-manager">
+            <form class="income-form" id="incomeForm">
+              <div class="panel-heading">
+                <h2 id="incomeFormTitle">Ajouter un revenu</h2>
+                <p id="incomeFormHelp">
+                  Enregistre les entrees d'argent pour calculer le budget disponible.
+                </p>
+              </div>
+
+              <div class="form-grid">
+                <div>
+                  <label for="incomeName">Nom</label>
+                  <input
+                    type="text"
+                    id="incomeName"
+                    placeholder="Ex: Vente du jour"
+                    required
+                  />
+                </div>
+
+                <div>
+                  <label for="incomeAmountInput">Montant</label>
+                  <input
+                    type="number"
+                    id="incomeAmountInput"
+                    min="0"
+                    placeholder="Ex: 120000"
+                    required
+                  />
+                </div>
+
+                <div>
+                  <label for="incomeCategory">Categorie</label>
+                  <select id="incomeCategory" required>
+                    <option value="Vente">Vente</option>
+                    <option value="Service">Service</option>
+                    <option value="Investissement">Investissement</option>
+                    <option value="Remboursement">Remboursement</option>
+                    <option value="Autre">Autre</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label for="incomeDate">Date</label>
+                  <input type="date" id="incomeDate" required />
+                </div>
+              </div>
+
+              <div class="form-actions">
+                <button class="full-button" id="incomeSubmit" type="submit">
+                  Ajouter le revenu
+                </button>
+                <button
+                  class="ghost-button secondary"
+                  id="cancelIncomeEdit"
+                  type="button"
+                  hidden
+                >
+                  Annuler
+                </button>
+              </div>
+            </form>
+
+            <div class="income-table-area">
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Nom</th>
+                      <th>Categorie</th>
+                      <th>Date</th>
+                      <th>Montant</th>
+                      <th>Action</th>
+                    </tr>
+                  </thead>
+                  <tbody id="incomeTable"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel stock-panel" id="stockSection">
+          <div class="table-header">
+            <div>
+              <h2>Gestion des stocks</h2>
+              <p id="stockCount">Aucun produit enregistre.</p>
+            </div>
+            <div class="header-actions">
+              <button class="ghost-button export-button" id="exportStocksCsv" type="button">
+                Exporter CSV
+              </button>
+              <button class="ghost-button" id="clearStocks" type="button">
+                Tout effacer
+              </button>
+            </div>
+          </div>
+
+          <div class="stock-manager">
+            <div class="stock-controls">
+              <form class="stock-form" id="stockForm">
+                <div class="panel-heading">
+                  <h2 id="stockFormTitle">Ajouter un produit</h2>
+                  <p id="stockFormHelp">
+                    Enregistre les produits par categorie, unite et quantite restante.
+                  </p>
+                </div>
+
+                <div class="form-grid">
+                  <div>
+                    <label for="stockName">Produit</label>
+                    <input
+                      type="text"
+                      id="stockName"
+                      placeholder="Ex: Farine"
+                      required
+                    />
+                  </div>
+
+                  <div>
+                    <label for="stockCategory">Categorie</label>
+                    <select id="stockCategory" required>
+                      <option value="Alimentation">Alimentation</option>
+                      <option value="Boisson">Boisson</option>
+                      <option value="Nettoyage">Nettoyage</option>
+                      <option value="Matiere premiere">Matiere premiere</option>
+                      <option value="Emballage">Emballage</option>
+                      <option value="Autre">Autre</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label for="stockQuantity">Quantite disponible</label>
+                    <input
+                      type="number"
+                      id="stockQuantity"
+                      min="0"
+                      step="0.01"
+                      placeholder="Ex: 25"
+                      required
+                    />
+                  </div>
+
+                  <div>
+                    <label for="stockMinQuantity">Seuil d'alerte</label>
+                    <input
+                      type="number"
+                      id="stockMinQuantity"
+                      min="0"
+                      step="0.01"
+                      placeholder="Ex: 5"
+                    />
+                  </div>
+
+                  <div>
+                    <label for="stockUnit">Unite</label>
+                    <select id="stockUnit" required>
+                      <option value="kg">kg</option>
+                      <option value="L">Litre</option>
+                      <option value="piece">Piece</option>
+                      <option value="sac">Sac</option>
+                      <option value="carton">Carton</option>
+                      <option value="boite">Boite</option>
+                      <option value="m">Metre</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div class="form-actions">
+                  <button class="full-button" id="stockSubmit" type="submit">
+                    Ajouter le produit
+                  </button>
+                  <button
+                    class="ghost-button secondary"
+                    id="cancelStockEdit"
+                    type="button"
+                    hidden
+                  >
+                    Annuler
+                  </button>
+                </div>
+              </form>
+
+              <form class="stock-form stock-out-form" id="stockOutForm">
+                <div class="panel-heading">
+                  <h2>Sortie de stock</h2>
+                  <p id="stockOutHelp">
+                    Enregistre ce qui sort pour connaitre le reste disponible.
+                  </p>
+                </div>
+
+                <div class="form-grid">
+                  <div>
+                    <label for="stockOutProduct">Produit</label>
+                    <select id="stockOutProduct" required>
+                      <option value="">Selectionner un produit</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label for="stockOutQuantity">Quantite sortie</label>
+                    <input
+                      type="number"
+                      id="stockOutQuantity"
+                      min="0.01"
+                      step="0.01"
+                      placeholder="Ex: 3"
+                      required
+                    />
+                  </div>
+
+                  <div>
+                    <label for="stockOutReason">Motif</label>
+                    <input
+                      type="text"
+                      id="stockOutReason"
+                      placeholder="Ex: Vente, utilisation"
+                    />
+                  </div>
+                </div>
+
+                <p class="stock-out-preview" id="stockOutPreview" aria-live="polite">
+                  Aucun produit selectionne.
+                </p>
+
+                <button class="full-button stock-out-submit" id="stockOutSubmit" type="submit">
+                  Enregistrer la sortie
+                </button>
+              </form>
+            </div>
+
+            <div class="stock-table-area">
+              <div class="stock-stats" aria-label="Resume du stock">
+                <div class="stock-stat">
+                  <span>Produits</span>
+                  <strong id="stockProductTotal">0</strong>
+                </div>
+                <div class="stock-stat">
+                  <span>Categories</span>
+                  <strong id="stockCategoryTotal">0</strong>
+                </div>
+                <div class="stock-stat warning-stat">
+                  <span>Alertes</span>
+                  <strong id="stockAlertTotal">0</strong>
+                </div>
+              </div>
+
+              <div class="filter-bar" aria-label="Filtres des stocks">
+                <input
+                  type="search"
+                  id="stockSearch"
+                  placeholder="Rechercher un produit"
+                />
+                <select id="stockCategoryFilter">
+                  <option value="">Toutes les categories</option>
+                  <option value="Alimentation">Alimentation</option>
+                  <option value="Boisson">Boisson</option>
+                  <option value="Nettoyage">Nettoyage</option>
+                  <option value="Matiere premiere">Matiere premiere</option>
+                  <option value="Emballage">Emballage</option>
+                  <option value="Autre">Autre</option>
+                </select>
+                <select id="stockStatusFilter">
+                  <option value="">Tous les statuts</option>
+                  <option value="Normal">Normal</option>
+                  <option value="Faible">Faible</option>
+                  <option value="Critique">Critique</option>
+                </select>
+                <button class="ghost-button secondary" id="resetStockFilters" type="button">
+                  Reinitialiser
+                </button>
+              </div>
+
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Produit</th>
+                      <th>Categorie</th>
+                      <th>Quantite restante</th>
+                      <th>Seuil</th>
+                      <th>Unite</th>
+                      <th>Statut</th>
+                      <th>Action</th>
+                    </tr>
+                  </thead>
+                  <tbody id="stockTable"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel" id="history">
+          <div class="table-header">
+            <div>
+              <h2>Historique des depenses</h2>
+              <p id="expenseCount">Aucune depense enregistree.</p>
+            </div>
+            <div class="header-actions">
+              <button class="ghost-button export-button" id="exportExpensesCsv" type="button">
+                Exporter CSV
+              </button>
+              <button class="ghost-button" id="clearExpenses" type="button">
+                Tout effacer
+              </button>
+            </div>
+          </div>
+
+          <div class="filter-bar" aria-label="Filtres des depenses">
+            <input
+              type="search"
+              id="expenseSearch"
+              placeholder="Rechercher une depense"
+            />
+            <select id="expenseCategoryFilter">
+              <option value="">Toutes les categories</option>
+              <option value="Materiel">Materiel</option>
+              <option value="Transport">Transport</option>
+              <option value="Marketing">Marketing</option>
+              <option value="Salaire">Salaire</option>
+              <option value="Abonnement">Abonnement</option>
+              <option value="Autre">Autre</option>
+            </select>
+            <input type="date" id="expenseStartDate" aria-label="Date de debut" />
+            <input type="date" id="expenseEndDate" aria-label="Date de fin" />
+            <button class="ghost-button secondary" id="resetExpenseFilters" type="button">
+              Reinitialiser
+            </button>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Nom</th>
+                  <th>Categorie</th>
+                  <th>Date</th>
+                  <th>Montant</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody id="expenseTable"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="panel activity-panel" id="activityLog">
+          <div class="table-header">
+            <div>
+              <h2>Historique des modifications</h2>
+              <p id="activityCount">Aucune modification sauvegardee.</p>
+            </div>
+            <div class="header-actions">
+              <button class="ghost-button export-button" id="exportActivityCsv" type="button">
+                Exporter CSV
+              </button>
+              <button class="ghost-button" id="clearActivityLog" type="button">
+                Effacer le journal
+              </button>
+            </div>
+          </div>
+
+          <div class="table-wrap activity-table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Date et heure</th>
+                  <th>Module</th>
+                  <th>Action</th>
+                  <th>Detail</th>
+                </tr>
+              </thead>
+              <tbody id="activityTable"></tbody>
+            </table>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <div class="install-modal" id="iosInstallModal" hidden>
+      <div class="install-modal-panel" role="dialog" aria-modal="true" aria-labelledby="iosInstallTitle">
+        <div class="install-modal-header">
+          <h2 id="iosInstallTitle">Installer sur iPhone</h2>
+          <button class="modal-close-button" id="closeIosInstall" type="button" aria-label="Fermer">
+            Fermer
+          </button>
+        </div>
+        <ol class="install-steps">
+          <li>Ouvre cette page avec Safari.</li>
+          <li>Appuie sur le bouton Partager.</li>
+          <li>Choisis Sur l'ecran d'accueil.</li>
+          <li>Appuie sur Ajouter.</li>
+        </ol>
+        <p class="install-note">
+          Si tu vois encore 127.0.0.1, il faut d'abord mettre le site en ligne en HTTPS:
+          cette adresse ne marche que sur ton PC.
+        </p>
+      </div>
+    </div>
+
+    <script src="script.js"></script>
+  </body>
+</html>
